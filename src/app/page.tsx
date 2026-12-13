@@ -1,8 +1,9 @@
 'use client';
 
 import { ReactNode } from 'react';
-import Sidebar from '@/components/Sidebar';
-import TopBar from '@/components/TopBar';
+import Sidebar, { FOCUS_VIEWS } from '@/components/Sidebar';
+import ProgressFab from '@/components/ProgressFab';
+import { dailyProgress } from '@/lib/daily-progress';
 import Toast from '@/components/ui/Toast';
 import OpenRecallView from '@/components/OpenRecallView';
 import MCQPracticeView from '@/components/MCQPracticeView';
@@ -23,14 +24,14 @@ export default function SPA() {
     mcqs, mcqReviews, status, activeCard,
     userAnswer, setUserAnswer, showAnswerKey, setShowAnswerKey,
     aiCritique,
-    cardFilterTag,
+    cardFilterTag, sessionRatings, practiceTotal, reviewPending, critiquePending,
     providerCheckResults, providerCheckPending,
     dashboard,
     sprintSession, sprintResult,
     diagnosticSession, diagnosticResult,
     mcqPracticeSession, mcqPracticeResult,
     handleSaveSettings, handlePingProviders, handleSyncNotion,
-    handleGenerateDrafts, handleGenerateAllDrafts, handleGenerateMoreMCQs,
+    handleGenerateDrafts, handleGenerateForNotes, handleGenerateAllDrafts, handleGenerateMoreMCQs,
     handleApproveDraft, handleRejectDraft,
     handleRequestCritique, handleSubmitReview,
     handleCardFilterChange,
@@ -38,7 +39,7 @@ export default function SPA() {
     handleStartSprint, handleCompleteSprint, handleExitSprint,
     handleStartDiagnostic, handleCompleteDiagnostic, handleExitDiagnostic, handleDrillTags,
     handleStartMcqPractice, handleCompleteMcqPractice, handleChangeMcqPracticeTopic, handleExitMcqPractice,
-    loadState,
+    loadState, loadDashboard,
   } = useAppState();
 
   const views: Record<ViewType, ReactNode> = {
@@ -46,32 +47,42 @@ export default function SPA() {
       <DashboardView
         dashboard={dashboard}
         onSetInterviewDate={handleSetInterviewDate}
+        onStartPractice={() => {
+          // The headline counts every due card, so drop any topic filter first.
+          if (cardFilterTag) handleCardFilterChange(null);
+          setView('practice');
+        }}
         onTagClick={handleTagClick}
         onDrillLapses={handleDrillLapses}
         onStartSprint={handleStartSprint}
         onStartDiagnostic={handleStartDiagnostic}
+        onRefresh={() => { loadState(); loadDashboard(); }}
       />
     ),
     practice: (
-      <section className="view view-enter">
-        <div className="section-heading">
-          <div>
-            <h2>Interview Practice</h2>
-            <p className="muted">Answer due cards, get optional AI critique, self-grade. Full FSRS scheduling.</p>
-          </div>
-        </div>
+      <section className="practice-view view-enter" aria-labelledby="practice-title">
+        <h1 id="practice-title" className="practice-title">Practice</h1>
         <OpenRecallView
           activeCard={activeCard}
-          userAnswer={userAnswer}
-          setUserAnswer={setUserAnswer}
-          showAnswerKey={showAnswerKey}
-          setShowAnswerKey={setShowAnswerKey}
-          aiCritique={aiCritique}
+          answer={{
+            text: userAnswer,
+            revealed: showAnswerKey,
+            critique: aiCritique,
+            onChange: setUserAnswer,
+            onReveal: () => setShowAnswerKey(true),
+          }}
+          session={{
+            total: practiceTotal,
+            ratings: sessionRatings,
+            dueCards,
+            topic: cardFilterTag,
+            onTopicChange: handleCardFilterChange,
+          }}
+          reviewPending={reviewPending}
+          critiquePending={critiquePending}
           onCritique={handleRequestCritique}
           onReview={handleSubmitReview}
-          dueCards={dueCards}
-          cardFilterTag={cardFilterTag}
-          onCardFilterChange={handleCardFilterChange}
+          onExit={() => setView('dashboard')}
         />
       </section>
     ),
@@ -122,7 +133,9 @@ export default function SPA() {
     notes: (
       <NotesView
         notes={notes}
+        mcqs={mcqs}
         onGenerate={handleGenerateDrafts}
+        onGenerateMany={handleGenerateForNotes}
         onGenerateAll={handleGenerateAllDrafts}
         onSync={handleSyncNotion}
       />
@@ -139,15 +152,19 @@ export default function SPA() {
     ),
   };
 
+  const progress = dailyProgress(reviews, dueCards);
+
   return (
     <main className="shell">
-      <Sidebar view={view} onViewChange={setView} />
+      <Sidebar view={view} onViewChange={setView} draftCount={stats.draftCount} dueCount={dueCards.length} />
       <section className="content">
-        <TopBar stats={stats} onRefresh={() => loadState()} />
         <div className="main-panel">
           {status && <Toast message={status.message} isError={status.isError} />}
           {views[view]}
         </div>
+        {!FOCUS_VIEWS.has(view) && view !== 'notes' && progress.total > 0 && (
+          <ProgressFab {...progress} onClick={() => setView('practice')} />
+        )}
       </section>
     </main>
   );

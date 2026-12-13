@@ -1,7 +1,12 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
-import { api } from '@/lib/api-client';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import type { AnswerCritique } from '@/lib/ai';
+import { api, type AppState } from '@/lib/api-client';
+import { generateEach } from '@/lib/notes-view';
+import type { Card } from '@/lib/database';
+import { createPracticeQueue, getRatingAvailability } from '@/lib/practice-session';
+import type { Rating } from '@/lib/scheduler';
 
 export type ViewType = 'dashboard' | 'practice' | 'roadmaps' | 'checklist' | 'sprint' | 'diagnostic' | 'mcqPractice' | 'drafts' | 'notes' | 'history' | 'settings';
 
@@ -26,36 +31,56 @@ function readAiConfigFromForm(data: FormData) {
   };
 }
 
+const EMPTY_STATE: AppState = {
+  stats: { totalNotes: 0, draftCount: 0, cardCount: 0, reviewCount: 0, mcqReviewCount: 0, dueCount: 0 },
+  notes: [],
+  drafts: [],
+  dueCards: [],
+  reviews: [],
+  mcqs: [],
+  mcqReviews: [],
+};
+
 export function useAppState() {
+  const statusTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const [view, setView] = useState<ViewType>('dashboard');
   const [dashboard, setDashboard] = useState<any>(null);
   const [sprintSession, setSprintSession] = useState<any>(null);
   const [sprintResult, setSprintResult] = useState<any>(null);
   const [diagnosticSession, setDiagnosticSession] = useState<any>(null);
   const [diagnosticResult, setDiagnosticResult] = useState<any>(null);
-  const [stats, setStats] = useState<any>({ dueCount: 0, draftCount: 0, reviewCount: 0, mcqReviewCount: 0 });
-  const [notes, setNotes] = useState<any[]>([]);
-  const [drafts, setDrafts] = useState<any[]>([]);
-  const [dueCards, setDueCards] = useState<any[]>([]);
-  const [reviews, setReviews] = useState<any[]>([]);
+  const [data, setData] = useState<AppState>(EMPTY_STATE);
   const [settings, setSettings] = useState<any>({ notion: {}, ai: { provider: 'offline' } });
-  const [mcqs, setMcqs] = useState<any[]>([]);
-  const [mcqReviews, setMcqReviews] = useState<any[]>([]);
   const [mcqPracticeSession, setMcqPracticeSession] = useState<{ tag: string; mcqs: any[] } | null>(null);
   const [mcqPracticeResult, setMcqPracticeResult] = useState<{ tag: string; correct: number; total: number } | null>(null);
   const [status, setStatus] = useState<{ message: string; isError?: boolean } | null>(null);
-  const [activeCard, setActiveCard] = useState<any>(null);
   const [activeStartedAt, setActiveStartedAt] = useState<number | null>(null);
   const [userAnswer, setUserAnswer] = useState('');
   const [showAnswerKey, setShowAnswerKey] = useState(false);
-  const [aiCritique, setAiCritique] = useState<any>(null);
+  const [aiCritique, setAiCritique] = useState<AnswerCritique | null>(null);
   const [cardFilterTag, setCardFilterTag] = useState<string | null>(null);
+  const [sessionQueue, setSessionQueue] = useState<Card[] | null>(null);
+  const [sessionRatings, setSessionRatings] = useState<Rating[]>([]);
+  const [reviewPending, setReviewPending] = useState(false);
+  const [critiquePending, setCritiquePending] = useState(false);
+  const reviewInFlight = useRef(false);
+  const critiqueRequest = useRef<symbol | null>(null);
   const [providerCheckResults, setProviderCheckResults] = useState<any[] | null>(null);
   const [providerCheckPending, setProviderCheckPending] = useState(false);
 
+  const { stats, notes, drafts, dueCards, reviews, mcqs, mcqReviews } = data;
+
+  const practiceQueue = useMemo(
+    () => sessionQueue ?? createPracticeQueue(dueCards, cardFilterTag),
+    [sessionQueue, dueCards, cardFilterTag],
+  );
+  const activeCard = practiceQueue[sessionRatings.length] ?? null;
+
   const triggerStatus = useCallback((msg: string, isErr = false) => {
     setStatus({ message: msg, isError: isErr });
-    setTimeout(() => setStatus(null), 5000);
+    // A newer message gets its own full five seconds.
+    clearTimeout(statusTimer.current);
+    statusTimer.current = setTimeout(() => setStatus(null), 5000);
   }, []);
 
   const loadSettings = useCallback(async () => {
@@ -67,53 +92,19 @@ export function useAppState() {
     }
   }, [triggerStatus]);
 
-  const loadState = useCallback(async (forceAdvance = false): Promise<any> => {
+  const loadState = useCallback(async () => {
     try {
-      const data = await api.getState();
-      setStats(data.stats);
-      setNotes(data.notes);
-      setDrafts(data.drafts);
-      setDueCards(data.dueCards);
-      setReviews(data.reviews);
-      if (data.mcqs) setMcqs(data.mcqs);
-      if (data.mcqReviews) setMcqReviews(data.mcqReviews);
-      if (data.dueCards.length > 0) {
-        if (forceAdvance || !activeCard) {
-          setActiveCard(data.dueCards[0]);
-          setActiveStartedAt(Date.now());
-        }
-      } else {
-        setActiveCard(null);
-      }
-      return data;
+      setData(await api.getState());
     } catch (e: any) {
       triggerStatus(e.message, true);
     }
-  }, [triggerStatus, activeCard]);
+  }, [triggerStatus]);
 
   useEffect(() => {
-    (async () => {
-      try {
-        const data = await api.getSettings();
-        setSettings(data);
-        const state = await api.getState();
-        setStats(state.stats);
-        setNotes(state.notes);
-        setDrafts(state.drafts);
-        setDueCards(state.dueCards);
-        setReviews(state.reviews);
-        if (state.mcqs) setMcqs(state.mcqs);
-        if (state.mcqReviews) setMcqReviews(state.mcqReviews);
-        if (state.dueCards.length > 0) {
-          setActiveCard(state.dueCards[0]);
-          setActiveStartedAt(Date.now());
-        }
-      } catch (e: any) {
-        triggerStatus(e.message, true);
-      }
-    })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    loadSettings();
+    loadState();
+  }, [loadSettings, loadState]);
 
   const handleSaveSettings = useCallback(async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -194,6 +185,18 @@ export function useAppState() {
     }
   }, [triggerStatus, loadState]);
 
+  const handleGenerateForNotes = useCallback(async (ids: number[]) => {
+    triggerStatus(`Generating drafts for ${ids.length} note(s)...`);
+    const { drafts, failed } = await generateEach(ids, api.generateFromNote);
+    await loadState();
+    if (failed.length) {
+      triggerStatus(`Generated ${drafts} drafts. ${failed.length} note(s) failed: ${failed[0].message}`, true);
+    } else {
+      triggerStatus(`Generated ${drafts} drafts.`);
+    }
+    if (failed.length < ids.length) setView('drafts');
+  }, [triggerStatus, loadState]);
+
   const handleGenerateMoreMCQs = useCallback(async (topics?: string[]) => {
     triggerStatus(
       topics?.length
@@ -229,24 +232,63 @@ export function useAppState() {
     }
   }, [triggerStatus, loadState]);
 
+  const resetRecallAnswer = useCallback(() => {
+    critiqueRequest.current = null;
+    setCritiquePending(false);
+    setUserAnswer('');
+    setShowAnswerKey(false);
+    setAiCritique(null);
+    setActiveStartedAt(Date.now());
+  }, []);
+
+  const handleCardFilterChange = useCallback((tag: string | null, firstCardId?: number) => {
+    if (reviewInFlight.current) return;
+    setCardFilterTag(tag);
+    setSessionQueue(dueCards.length ? createPracticeQueue(dueCards, tag, firstCardId) : null);
+    setSessionRatings([]);
+    resetRecallAnswer();
+  }, [dueCards, resetRecallAnswer]);
+
+  const handleViewChange = useCallback((nextView: ViewType) => {
+    if (nextView === 'practice' && view !== 'practice') {
+      handleCardFilterChange(cardFilterTag);
+    }
+    setView(nextView);
+  }, [view, cardFilterTag, handleCardFilterChange]);
+
   const handleRequestCritique = useCallback(async () => {
-    if (!userAnswer.trim()) {
+    if (!activeCard || critiqueRequest.current || reviewInFlight.current) return;
+    const answer = userAnswer.trim();
+    if (!answer) {
       triggerStatus('Write an answer before requesting critique.', true);
       return;
     }
+    const request = Symbol();
+    critiqueRequest.current = request;
+    setCritiquePending(true);
     try {
-      const result = await api.critiqueAnswer(activeCard.id, userAnswer.trim());
-      setAiCritique(result.critique);
+      const result = await api.critiqueAnswer(activeCard.id, answer);
+      if (critiqueRequest.current === request) setAiCritique(result.critique);
     } catch (err: any) {
-      triggerStatus(err.message, true);
+      if (critiqueRequest.current === request) triggerStatus(err.message, true);
+    } finally {
+      if (critiqueRequest.current === request) {
+        critiqueRequest.current = null;
+        setCritiquePending(false);
+      }
     }
   }, [triggerStatus, activeCard, userAnswer]);
 
-  const handleSubmitReview = useCallback(async (rating: string) => {
-    if (!userAnswer.trim()) {
+  const handleSubmitReview = useCallback(async (rating: Rating) => {
+    if (!activeCard || reviewInFlight.current) return;
+    const availability = getRatingAvailability(showAnswerKey, userAnswer);
+    if (availability === 'hidden') return;
+    if (availability === 'needs-answer') {
       triggerStatus('Write an answer before grading the card.', true);
       return;
     }
+    reviewInFlight.current = true;
+    setReviewPending(true);
     try {
       await api.submitReview(activeCard.id, {
         answer: userAnswer.trim(),
@@ -254,30 +296,19 @@ export function useAppState() {
         rating,
         elapsedSeconds: Math.round((Date.now() - (activeStartedAt || Date.now())) / 1000),
       });
-      setUserAnswer('');
-      setShowAnswerKey(false);
-      setAiCritique(null);
-      setActiveCard(null);
-      setActiveStartedAt(null);
+      setSessionQueue(practiceQueue);
+      setSessionRatings(ratings => [...ratings, rating]);
+      setData(current => ({ ...current, dueCards: current.dueCards.filter(card => card.id !== activeCard.id) }));
+      resetRecallAnswer();
       triggerStatus('Review saved.');
-      const newData = await loadState(true);
-      if (cardFilterTag && newData?.dueCards) {
-        const match = newData.dueCards.find((c: any) => c.tags?.includes(cardFilterTag));
-        if (match) setActiveCard(match);
-      }
+      await loadState();
     } catch (err: any) {
       triggerStatus(err.message, true);
+    } finally {
+      reviewInFlight.current = false;
+      setReviewPending(false);
     }
-  }, [triggerStatus, activeCard, userAnswer, aiCritique, activeStartedAt, cardFilterTag, loadState]);
-
-  const handleCardFilterChange = useCallback((tag: string | null) => {
-    setCardFilterTag(tag);
-    setUserAnswer('');
-    setShowAnswerKey(false);
-    setAiCritique(null);
-    setActiveCard(tag ? dueCards.find((c: any) => c.tags?.includes(tag)) || null : dueCards[0] || null);
-    setActiveStartedAt(Date.now());
-  }, [dueCards]);
+  }, [triggerStatus, activeCard, userAnswer, aiCritique, activeStartedAt, practiceQueue, showAnswerKey, resetRecallAnswer, loadState]);
 
   const loadDashboard = useCallback(async () => {
     try {
@@ -306,9 +337,9 @@ export function useAppState() {
   }, [triggerStatus, loadDashboard, loadState]);
 
   const handleTagClick = useCallback((tag: string) => {
-    setCardFilterTag(tag);
+    handleCardFilterChange(tag);
     setView('practice');
-  }, []);
+  }, [handleCardFilterChange]);
 
   const handleStartSprint = useCallback(async () => {
     setSprintResult(null);
@@ -328,7 +359,7 @@ export function useAppState() {
       const data = await api.completeSprint(sprintSession.sprintId, payload);
       setSprintResult({ score: data.score, tagBreakdown: data.tagBreakdown });
       setSprintSession(null);
-      await Promise.all([loadDashboard(), loadState(true)]);
+      await Promise.all([loadDashboard(), loadState()]);
     } catch (e: any) {
       triggerStatus(e.message, true);
     }
@@ -357,7 +388,7 @@ export function useAppState() {
     try {
       const data = await api.completeMCQDiagnostic(diagnosticSession.diagnosticId, payload);
       setDiagnosticResult({ score: data.score, weaknessReport: data.weaknessReport });
-      await Promise.all([loadDashboard(), loadState(true)]);
+      await Promise.all([loadDashboard(), loadState()]);
     } catch (e: any) {
       triggerStatus(e.message, true);
     }
@@ -372,9 +403,9 @@ export function useAppState() {
   const handleDrillTags = useCallback((tags: string[]) => {
     setDiagnosticSession(null);
     setDiagnosticResult(null);
-    setCardFilterTag(tags[0] ?? null);
+    handleCardFilterChange(tags[0] ?? null);
     setView('practice');
-  }, []);
+  }, [handleCardFilterChange]);
 
   const handleStartMcqPractice = useCallback((tag: string) => {
     const pool = mcqs.filter((m: any) => m.tags?.includes(tag));
@@ -395,7 +426,7 @@ export function useAppState() {
       );
       const correct = results.filter((r: any) => r.review?.correct).length;
       setMcqPracticeResult({ tag: mcqPracticeSession.tag, correct, total: payload.answers.length });
-      await Promise.all([loadDashboard(), loadState(true)]);
+      await Promise.all([loadDashboard(), loadState()]);
     } catch (e: any) {
       triggerStatus(e.message, true);
     }
@@ -414,29 +445,24 @@ export function useAppState() {
 
   const handleDrillLapses = useCallback(() => {
     if (!dashboard?.lapses?.length) return;
-    const firstLapseCardId = dashboard.lapses[0].cardId;
-    const match = dueCards.find((c: any) => c.id === firstLapseCardId);
-    if (match) {
-      setActiveCard(match);
-      setActiveStartedAt(Date.now());
-    }
+    handleCardFilterChange(null, dashboard.lapses[0].cardId);
     setView('practice');
-  }, [dashboard, dueCards]);
+  }, [dashboard, handleCardFilterChange]);
 
   return {
-    view, setView,
+    view, setView: handleViewChange,
     stats, notes, drafts, dueCards, reviews, settings,
-    mcqs, mcqReviews, status, activeCard, activeStartedAt,
+    mcqs, mcqReviews, status, activeCard,
     userAnswer, setUserAnswer, showAnswerKey, setShowAnswerKey,
     aiCritique,
-    cardFilterTag,
+    cardFilterTag, sessionRatings, practiceTotal: practiceQueue.length, reviewPending, critiquePending,
     providerCheckResults, providerCheckPending,
     dashboard,
     sprintSession, sprintResult,
     diagnosticSession, diagnosticResult,
     mcqPracticeSession, mcqPracticeResult,
     handleSaveSettings, handlePingProviders, handleSyncNotion,
-    handleGenerateDrafts, handleGenerateAllDrafts, handleGenerateMoreMCQs,
+    handleGenerateDrafts, handleGenerateForNotes, handleGenerateAllDrafts, handleGenerateMoreMCQs,
     handleApproveDraft, handleRejectDraft,
     handleRequestCritique, handleSubmitReview,
     handleCardFilterChange,

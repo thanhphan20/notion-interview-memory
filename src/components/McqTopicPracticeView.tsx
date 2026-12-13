@@ -1,15 +1,8 @@
 'use client';
 
-import { useMemo, useState } from 'react';
-
-interface MCQ {
-  id: number;
-  question: string;
-  options: string[];
-  correctIndex: number;
-  explanation: string;
-  tags: string[];
-}
+import { useMemo } from 'react';
+import { FocusExit, FocusScore, FocusTags, FocusWindow, McqSession, type MCQ } from './MCQPracticeView';
+import Button from './ui/Button';
 
 interface PracticeSession {
   tag: string;
@@ -33,7 +26,7 @@ interface McqTopicPracticeViewProps {
 }
 
 export default function McqTopicPracticeView({
-  allMcqs = [],
+  allMcqs,
   session,
   result,
   onStart,
@@ -41,128 +34,61 @@ export default function McqTopicPracticeView({
   onChangeTopic,
   onExit,
 }: McqTopicPracticeViewProps) {
-  const [index, setIndex] = useState(0);
-  const [answers, setAnswers] = useState<Record<number, number>>({});
-
   const tagCounts = useMemo(() => {
     const counts = new Map<string, number>();
-    for (const m of allMcqs) {
-      for (const t of m.tags) counts.set(t, (counts.get(t) ?? 0) + 1);
+    for (const mcq of allMcqs) {
+      for (const tag of mcq.tags) counts.set(tag, (counts.get(tag) ?? 0) + 1);
     }
-    return Array.from(counts.entries()).sort((a, b) => a[0].localeCompare(b[0]));
+    return Array.from(counts.entries()).sort(([a], [b]) => a.localeCompare(b));
   }, [allMcqs]);
 
   if (result) {
     return (
-      <section className="view view-enter">
-        <div className="section-heading">
-          <div>
-            <h2>Practice complete</h2>
-            <p className="muted">{result.tag}</p>
-          </div>
+      <FocusWindow title="MCQ Practice">
+        <div className="practice-body">
+          <FocusTags tags={[result.tag]} />
+          <h2 className="practice-question">Practice complete</h2>
+          <FocusScore score={result.correct} total={result.total} />
         </div>
-        <div className="diagnostic-result">
-          <div className="diagnostic-score">
-            <span className="diagnostic-score-value">{result.correct}</span>
-            <span className="diagnostic-score-total">/{result.total}</span>
+        <footer className="practice-actions">
+          <div className="focus-secondary-actions">
+            <Button type="button" variant="ghost" className="btn-lg" onClick={onExit}>Back</Button>
+            <Button type="button" variant="secondary" className="btn-lg" onClick={onChangeTopic}>
+              Choose another topic
+            </Button>
           </div>
-          <div className="diagnostic-actions">
-            <button className="btn btn-primary" onClick={() => onStart(result.tag)}>Practice {result.tag} again</button>
-            <button className="btn btn-ghost" onClick={onChangeTopic}>Choose another topic</button>
-            <button className="btn btn-ghost" onClick={onExit}>Back</button>
-          </div>
-        </div>
-      </section>
+          <Button type="button" className="btn-lg" onClick={() => onStart(result.tag)}>
+            Practice {result.tag} again
+          </Button>
+        </footer>
+      </FocusWindow>
     );
   }
 
-  if (!session) {
+  if (session) {
     return (
-      <section className="view view-enter">
-        <div className="section-heading">
-          <div>
-            <h2>MCQ practice</h2>
-            <p className="muted">Pick a topic to drill — untimed, no scoring pressure, no weakness report.</p>
-          </div>
-        </div>
-        {tagCounts.length === 0 ? (
-          <div className="empty-state">
-            <p>No MCQs yet. Generate some from your notes first.</p>
-          </div>
-        ) : (
-          <div className="tags" style={{ marginBottom: '1rem' }}>
-            {tagCounts.map(([tag, count]) => (
-              <button key={tag} className="tag-filter" onClick={() => onStart(tag)}>
-                {tag} <span className="muted">({count})</span>
-              </button>
-            ))}
-          </div>
-        )}
-      </section>
+      <McqSession key={session.tag} title="MCQ Practice" tag={session.tag} mcqs={session.mcqs}
+        onComplete={onComplete} onExit={onExit} onChangeTopic={onChangeTopic} />
     );
   }
-
-  const mcq = session.mcqs[index];
-  const answered = answers[mcq.id];
-  const isAnswered = answered !== undefined;
-  const isLast = index === session.mcqs.length - 1;
-  const answeredCount = Object.keys(answers).length;
-
-  const answer = (optionIdx: number) => {
-    if (isAnswered) return;
-    const nextAnswers = { ...answers, [mcq.id]: optionIdx };
-    setAnswers(nextAnswers);
-    if (isLast) {
-      const payload = Object.entries(nextAnswers).map(([mcqId, selectedIndex]) => ({
-        mcqId: Number(mcqId),
-        selectedIndex,
-      }));
-      onComplete({ answers: payload });
-    } else {
-      setTimeout(() => setIndex((i) => i + 1), 700);
-    }
-  };
 
   return (
-    <section className="view view-enter">
-      <div className="section-heading">
-        <div>
-          <h2>Practice · {session.tag} · {index + 1} / {session.mcqs.length}</h2>
-          <p className="muted">{answeredCount} answered · Pick the best option.</p>
+    <FocusWindow title="MCQ Practice" header={<FocusExit onExit={onExit} />}>
+      {tagCounts.length === 0 ? (
+        <div className="empty-state"><p>No MCQs yet. Generate some from your notes first.</p></div>
+      ) : (
+        <div className="practice-body">
+          <h2 className="practice-question">Choose a topic</h2>
+          <p className="focus-description">Practice multiple-choice questions at your own pace.</p>
+          <div className="focus-topics" role="group" aria-label="Topics">
+            {tagCounts.map(([tag, count]) => (
+              <Button key={tag} type="button" variant="secondary" onClick={() => onStart(tag)}>
+                {tag} <span className="focus-number muted">({count})</span>
+              </Button>
+            ))}
+          </div>
         </div>
-        <button className="btn btn-ghost btn-sm" onClick={onChangeTopic}>Change topic</button>
-      </div>
-
-      <div className="sprint-progress">
-        <div className="sprint-progress-bar" style={{ width: `${((index + 1) / session.mcqs.length) * 100}%` }} />
-      </div>
-
-      <div className="sprint-item">
-        <p className="sprint-question">{mcq.question}</p>
-        <div className="sprint-mcq-options">
-          {mcq.options.map((opt, idx) => {
-            const isSelected = answered === idx;
-            const isCorrect = idx === mcq.correctIndex;
-            const cls = isAnswered
-              ? (isCorrect ? 'correct' : isSelected ? 'wrong' : '')
-              : '';
-            return (
-              <button
-                key={idx}
-                className={`sprint-mcq-option ${cls}`}
-                disabled={isAnswered}
-                onClick={() => answer(idx)}
-              >
-                <span className="sprint-mcq-letter">{String.fromCharCode(65 + idx)}</span>
-                <span>{opt}</span>
-              </button>
-            );
-          })}
-        </div>
-        {isAnswered && mcq.explanation && (
-          <p className="muted" style={{ marginTop: '1rem' }}>{mcq.explanation}</p>
-        )}
-      </div>
-    </section>
+      )}
+    </FocusWindow>
   );
 }

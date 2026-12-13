@@ -1,20 +1,30 @@
-import type { ChecklistItem, ChecklistItemPatch } from './database';
+import type { AnswerCritique } from './ai';
+import type { Countdown } from './countdown';
+import type {
+  Card, ChecklistItem, ChecklistItemPatch, DbStats, Draft, MCQDiagnostic, MCQQuestion, MCQReview,
+  Note, Review, Sprint, SprintTagBreakdown, WeaknessReportEntry,
+} from './database';
+import type { HeatmapTile } from './heatmap';
+import type { Lapse } from './lapses';
+import type { WeaknessReport } from './mcq-diagnostic';
+import type { Rating } from './scheduler';
+import type { SprintMCQAnswer, SprintRating } from './sprint';
 
 export interface AppState {
-  stats: any;
-  notes: any[];
-  drafts: any[];
-  dueCards: any[];
-  reviews: any[];
-  mcqs: any[];
-  mcqReviews: any[];
+  stats: DbStats;
+  notes: Note[];
+  drafts: Draft[];
+  dueCards: Card[];
+  reviews: Review[];
+  mcqs: MCQQuestion[];
+  mcqReviews: MCQReview[];
 }
 
 export interface DashboardPayload {
-  countdown: any;
-  heatmap: any[];
-  lapses: any[];
-  dueQueue: any[];
+  countdown: Countdown;
+  heatmap: HeatmapTile[];
+  lapses: Lapse[];
+  dueQueue: Card[];
 }
 
 export interface AiPingResult {
@@ -50,8 +60,8 @@ function post(path: string, body: unknown = {}): Promise<any> {
 }
 
 export const api = {
-  getState(now?: Date): Promise<AppState> {
-    return fetcher(`/api/state${now ? `?now=${now.toISOString()}` : ''}`);
+  getState(): Promise<AppState> {
+    return fetcher('/api/state');
   },
   getChecklist(): Promise<{ items: ChecklistItem[] }> {
     return fetcher('/api/checklist');
@@ -76,51 +86,52 @@ export const api = {
   syncNotion(): Promise<{ imported: number }> {
     return post('/api/notion/sync');
   },
-  generateFromNote(noteId: number): Promise<{ drafts: any[]; mcqs: any[] }> {
+  generateFromNote(noteId: number): Promise<{ drafts: Draft[]; mcqs: MCQQuestion[] }> {
     return post(`/api/notes/${noteId}/generate`);
   },
-  generateAllNotes(): Promise<{ drafts: any[]; mcqs: any[] }> {
+  generateAllNotes(): Promise<{ drafts: Draft[]; mcqs: MCQQuestion[] }> {
     return post('/api/notes/generate-all');
   },
-  generateMCQs(topics?: string[]): Promise<{ mcqs: any[] }> {
+  generateMCQs(topics?: string[]): Promise<{ mcqs: MCQQuestion[] }> {
     return post('/api/mcqs/generate', topics?.length ? { topics } : {});
   },
-  approveDraft(id: number): Promise<any> {
+  approveDraft(id: number): Promise<unknown> {
     return post(`/api/drafts/${id}/approve`);
   },
   async rejectDraft(id: number): Promise<void> {
     await post(`/api/drafts/${id}/reject`);
   },
-  critiqueAnswer(cardId: number, answer: string): Promise<any> {
+  critiqueAnswer(cardId: number, answer: string): Promise<{ critique: AnswerCritique }> {
     return post(`/api/cards/${cardId}/critique`, { answer });
   },
   submitReview(cardId: number, data: {
     answer: string;
-    aiFeedback: any;
-    rating: string;
+    aiFeedback: AnswerCritique | null;
+    rating: Rating;
     elapsedSeconds: number;
-  }): Promise<any> {
+  }): Promise<unknown> {
     return post(`/api/cards/${cardId}/review`, data);
   },
-  recordMCQAnswer(mcqId: number, selectedIndex: number): Promise<any> {
+  recordMCQAnswer(mcqId: number, selectedIndex: number): Promise<{ review: MCQReview }> {
     return post(`/api/mcqs/${mcqId}/review`, { selectedIndex });
   },
-  getDashboard(now?: Date): Promise<DashboardPayload> {
-    return fetcher(`/api/dashboard${now ? `?now=${now.toISOString()}` : ''}`);
+  getDashboard(): Promise<DashboardPayload> {
+    return fetcher('/api/dashboard');
   },
-  setInterviewDate(date: string | null): Promise<{ interviewDate: string | null; countdown: any }> {
+  setInterviewDate(date: string | null): Promise<{ interviewDate: string | null; countdown: Countdown }> {
     return post('/api/interview-date', { date });
   },
-  startSprint(): Promise<{ sprint: any; cards: any[]; mcqs: any[] }> {
+  startSprint(): Promise<{ sprint: Sprint; cards: Card[]; mcqs: MCQQuestion[] }> {
     return post('/api/sprints/start');
   },
-  completeSprint(sprintId: number, body: { ratings: any[]; mcqAnswers: any[] }): Promise<{ sprint: any; score: number; tagBreakdown: any[] }> {
+  completeSprint(sprintId: number, body: { ratings: SprintRating[]; mcqAnswers: SprintMCQAnswer[] }): Promise<{ sprint: Sprint; score: number; tagBreakdown: SprintTagBreakdown[] }> {
     return post(`/api/sprints/${sprintId}/complete`, body);
   },
-  startMCQDiagnostic(tag?: string): Promise<{ diagnostic: any; mcqs: any[]; tag: string | null }> {
-    return post('/api/mcq-diagnostics/start', tag ? { tag } : {});
+  startMCQDiagnostic(tag?: string): Promise<{ diagnostic: MCQDiagnostic; mcqs: MCQQuestion[]; tag: string | null }> {
+    // Buttons pass their click event straight through, so accept only a real string.
+    return post('/api/mcq-diagnostics/start', typeof tag === 'string' && tag ? { tag } : {});
   },
-  completeMCQDiagnostic(diagnosticId: number, body: { answers: any[] }): Promise<{ diagnostic: any; score: number; weaknessReport: { entries: any[]; drillTargetTags: string[] } }> {
+  completeMCQDiagnostic(diagnosticId: number, body: { answers: { mcqId: number; selectedIndex: number }[] }): Promise<{ diagnostic: MCQDiagnostic; score: number; weaknessReport: WeaknessReport | WeaknessReportEntry[] }> {
     return post(`/api/mcq-diagnostics/${diagnosticId}/complete`, body);
   },
 };
