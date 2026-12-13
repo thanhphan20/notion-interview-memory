@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { NextRequest } from 'next/server';
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { parseChecklist } from '../src/lib/checklist';
@@ -16,6 +16,8 @@ beforeAll(() => {
 afterAll(() => {
   if (originalDataDir === undefined) delete process.env.DATA_DIR;
   else process.env.DATA_DIR = originalDataDir;
+  Bun.gc(true); // Windows keeps the SQLite file locked until its statements are collected.
+  rmSync(dataDir, { recursive: true, force: true });
 });
 
 async function seedChecklist() {

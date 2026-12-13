@@ -310,15 +310,6 @@ export class AppDatabase {
     return (this.db.prepare('SELECT * FROM notes ORDER BY synced_at DESC, id DESC').all() as any[]).map(mapNote);
   }
 
-  /** Distinct topic tags across all synced notes, sorted alphabetically. */
-  listTopics(): string[] {
-    const set = new Set<string>();
-    for (const note of this.listNotes()) {
-      for (const tag of note.tags) set.add(tag);
-    }
-    return Array.from(set).sort();
-  }
-
   /** Notes whose tags intersect any of the given topics (OR semantics). */
   listNotesByTopics(topics: string[]): Note[] {
     const wanted = new Set(topics);
@@ -677,15 +668,6 @@ export class AppDatabase {
   getMCQDiagnostic(id: number): MCQDiagnostic | undefined {
     const row = this.db.prepare('SELECT * FROM mcq_diagnostics WHERE id = ?').get(id) as any;
     return row ? mapMCQDiagnostic(row) : undefined;
-  }
-
-  listMCQDiagnostics(limit: number = 10): MCQDiagnostic[] {
-    return (this.db.prepare(`
-      SELECT * FROM mcq_diagnostics
-      WHERE completed_at IS NOT NULL
-      ORDER BY completed_at DESC, id DESC
-      LIMIT ?
-    `).all(limit) as any[]).map(mapMCQDiagnostic);
   }
 
   stats(now: Date = new Date()): DbStats {
