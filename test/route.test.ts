@@ -1,13 +1,22 @@
-import { test, expect, mock, beforeAll } from 'bun:test';
+import { test, expect, mock, beforeAll, afterAll } from 'bun:test';
 import { NextRequest } from 'next/server';
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 
 let origDataDir: string | undefined;
+const tmpDir = mkdtempSync(path.join(tmpdir(), 'route-api-'));
 
 beforeAll(() => {
-  const tmpDir = mkdtempSync('opencode-test-');
   origDataDir = process.env.DATA_DIR;
   process.env.DATA_DIR = tmpDir;
+});
+
+afterAll(() => {
+  if (origDataDir === undefined) delete process.env.DATA_DIR;
+  else process.env.DATA_DIR = origDataDir;
+  Bun.gc(true); // Windows keeps the SQLite file locked until its statements are collected.
+  rmSync(tmpDir, { recursive: true, force: true });
 });
 
 const originalFetch = global.fetch;

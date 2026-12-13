@@ -1,0 +1,233 @@
+.practice-view {
+  width: 100%;
+  max-width: 1120px;
+  margin-inline: auto;
+}
+
+/* The mockup has no page title; keep the heading for screen readers only. */
+.practice-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.practice-window {
+  max-width: 860px;
+  margin-inline: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-window);
+  background: var(--panel);
+}
+
+.practice-window[data-revealed="true"] {
+  max-width: 1120px;
+}
+
+.practice-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-sm);
+  min-height: 60px;
+  padding: var(--space-sm) 12px;
+}
+
+.practice-header .btn {
+  justify-self: start;
+}
+
+.practice-header select {
+  justify-self: end;
+  max-width: 100%;
+  border-color: var(--edge);
+  background-color: var(--panel);
+  color: var(--text);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.practice-header select:hover:not(:disabled) {
+  background-color: var(--raise);
+}
+
+.practice-counter {
+  color: var(--muted);
+  font: 500 13px/1.5 var(--mono);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.practice-progress {
+  display: flex;
+  gap: 2px;
+  padding-inline: 1px;
+}
+
+.practice-segment {
+  flex: 1;
+  height: 6px;
+  border-radius: 2px;
+  background: var(--line);
+}
+
+.practice-segment[data-status="again"] { background: var(--weak-bar); }
+.practice-segment[data-status="hard"] { background: var(--shaky-bar); }
+.practice-segment[data-status="good"] { background: var(--strong-bar); }
+.practice-segment[data-status="easy"] { background: var(--blue-bar); }
+.practice-segment[data-status="current"] { background: var(--accent-bar); }
+
+.practice-body {
+  display: grid;
+  gap: var(--space-md);
+  padding: 28px 32px;
+  overflow-wrap: anywhere;
+}
+
+.practice-question {
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+
+.practice-answers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+  align-items: stretch;
+}
+
+.practice-response,
+.practice-answer-key {
+  flex: 1 1 380px;
+  min-width: 0;
+}
+
+.practice-response {
+  display: grid;
+  align-content: start;
+  gap: var(--space-sm);
+}
+
+.practice-response label,
+.practice-actions span {
+  color: var(--muted);
+}
+
+.practice-response textarea {
+  width: 100%;
+  height: 260px;
+  padding: 14px 16px;
+  resize: vertical;
+  font: 400 16px/1.6 var(--font);
+}
+
+.practice-answer-key {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 16px 20px;
+  border: 1px solid var(--strong-line);
+  border-radius: var(--radius-chip);
+  background: var(--strong-soft);
+  color: var(--body);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.practice-answer-key h3 {
+  margin-bottom: var(--space-sm);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+}
+
+.practice-answer-key h3[id] {
+  color: var(--strong);
+}
+
+.practice-answer-key p,
+.practice-critique p {
+  white-space: pre-wrap;
+}
+
+.practice-answer-key ul,
+.practice-critique ul {
+  padding-inline-start: 18px;
+}
+
+.practice-feedback:empty {
+  margin-top: calc(-1 * var(--space-md));
+}
+
+.practice-critique {
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-chip);
+  background: var(--raise);
+  color: var(--body);
+  line-height: 1.6;
+}
+
+.practice-critique h3 {
+  margin-bottom: var(--space-xs);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.practice-critique ul {
+  margin-top: var(--space-sm);
+}
+
+.practice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 var(--radius-window) var(--radius-window);
+  background: var(--bg);
+}
+
+.practice-reveal {
+  padding-inline: 28px;
+}
+
+.practice-ratings {
+  display: flex;
+  flex: 0 1 600px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.practice-ratings > span {
+  margin-inline-end: var(--space-xs);
+  font-size: 13px;
+}
+
+.practice-ratings .btn {
+  flex: 1 1 88px;
+  font-weight: 600;
+}
+
+.practice-ratings .btn-hard {
+  border-color: var(--edge);
+}
+
+[data-theme="light"] .practice-ratings .btn-again:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.practice-answer-key,
+.practice-critique,
+.practice-ratings {
+  animation: var(--enter);
+}

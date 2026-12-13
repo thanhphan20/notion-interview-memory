@@ -1,9 +1,9 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import Card from './ui/Card';
 import Button from './ui/Button';
-import { IconMC, IconX } from './ui/Icons';
+import TagFilter from './ui/TagFilter';
+import { IconMC } from './ui/Icons';
 import GenerateMCQsModal from './GenerateMCQsModal';
 
 interface Draft {
@@ -60,20 +60,11 @@ export default function DraftsView({ drafts, notes, onApprove, onReject, onGener
           }}
         />
       )}
-      <div className="tags" style={{ marginBottom: '1rem', minHeight: '1.5rem' }}>
-        {allTags.length > 0 && !filterTag && allTags.map((tag) => (
-          <button key={tag} className="tag-filter" onClick={() => setFilterTag(tag)}>{tag}</button>
-        ))}
-        {filterTag && (
-          <button className="tag-filter active" onClick={() => setFilterTag(null)}>
-            {filterTag} <IconX />
-          </button>
-        )}
-      </div>
-      <div className="stack">
+      <TagFilter tags={allTags} value={filterTag} onChange={setFilterTag} />
+      <div>
         {filtered.length > 0 ? (
           filtered.map((draft) => (
-            <Card key={draft.id}>
+            <article className="lib-panel draft" key={draft.id}>
               <h3 className="headline-sm">{draft.question}</h3>
               <p className="body-md">{draft.expectedAnswer}</p>
               {draft.rubric.length > 0 && (
@@ -88,14 +79,14 @@ export default function DraftsView({ drafts, notes, onApprove, onReject, onGener
                   <span key={tag} className="tag">{tag}</span>
                 ))}
               </div>
-              <div className="actions">
-                <Button onClick={() => onApprove(draft.id)}>Approve</Button>
-                <Button variant="secondary" onClick={() => onReject(draft.id)}>Reject</Button>
+              <div className="actions draft-actions">
+                <Button variant="good" onClick={() => onApprove(draft.id)}>Approve</Button>
+                <Button variant="danger" onClick={() => onReject(draft.id)}>Reject</Button>
               </div>
-            </Card>
+            </article>
           ))
         ) : (
-          <div className="empty-state">
+          <div className="lib-panel empty-state">
             {filterTag ? (
               <p>No drafts match the filter <strong>{filterTag}</strong>.</p>
             ) : (

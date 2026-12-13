@@ -210,7 +210,7 @@ function ProviderFields({ prefix, value, onRemove, label, collapsible, className
           {!isOffline && recommendations.length > 0 && (
             <div className="model-recommend">
               <h5 className="model-recommend-title">
-                ⭐ Recommended for you
+                Recommended for you
                 <small className="muted"> — best free / cheap / good-enough picks</small>
               </h5>
               <ul className="model-recommend-list">
@@ -326,85 +326,94 @@ export default function SettingsView({ settings, onSave, onPingProviders, provid
         </div>
       </div>
       <form onSubmit={onSave} className="settings-grid">
-        <label>
-          Notion token
-          <input name="token" type="password" defaultValue={settings.notion?.token || ''} />
-        </label>
-        <label>
-          Notion database ID
-          <input name="databaseId" defaultValue={settings.notion?.databaseId || ''} />
-        </label>
-        <label>
-          Title property
-          <input name="titleProperty" defaultValue={settings.notion?.titleProperty || 'Name'} />
-        </label>
-        <label>
-          Topic property
-          <input name="topicProperty" defaultValue={settings.notion?.topicProperty || 'Technology'} />
-        </label>
-        <label>
-          Topic filters
-          <input
-            name="topics"
-            placeholder="System Design,JavaScript"
-            defaultValue={Array.isArray(settings.notion?.topics) ? settings.notion.topics.join(',') : ''}
-          />
-        </label>
+        <section className="lib-panel settings-panel" aria-labelledby="settings-notion">
+          <h3 id="settings-notion">Notion</h3>
+          <label>
+            Notion token
+            <input name="token" type="password" defaultValue={settings.notion?.token || ''} />
+          </label>
+          <label>
+            Notion database ID
+            <input name="databaseId" defaultValue={settings.notion?.databaseId || ''} />
+          </label>
+          <label>
+            Title property
+            <input name="titleProperty" defaultValue={settings.notion?.titleProperty || 'Name'} />
+          </label>
+          <label>
+            Topic property
+            <input name="topicProperty" defaultValue={settings.notion?.topicProperty || 'Technology'} />
+          </label>
+          <label>
+            Topic filters
+            <input
+              name="topics"
+              placeholder="System Design,JavaScript"
+              defaultValue={Array.isArray(settings.notion?.topics) ? settings.notion.topics.join(',') : ''}
+            />
+          </label>
 
-        <h3 className="settings-subheading">Primary AI provider</h3>
-        <ProviderFields prefix="ai" value={settings.ai || {}} />
+        </section>
 
-        <label className="settings-checkbox">
-          <span>
-            Compress input
-            <small className="muted"> — strip redundant whitespace/duplicates to save tokens</small>
-          </span>
-          <input name="compressInput" type="checkbox" defaultChecked={settings.ai?.compressInput !== false} />
-        </label>
-        <label>
-          Max input tokens
-          <input
-            name="maxInputTokens"
-            type="number"
-            min={0}
-            placeholder="2000"
-            defaultValue={settings.ai?.maxInputTokens ?? ''}
-          />
-        </label>
+        <section className="lib-panel settings-panel" aria-labelledby="settings-ai">
+          <h3 id="settings-ai">Primary AI provider</h3>
+          <ProviderFields prefix="ai" value={settings.ai || {}} />
 
-        <h3 className="settings-subheading">
-          Fallback providers
-          <small className="muted"> — tried in order if the primary (or an earlier fallback) fails</small>
-        </h3>
-        {fallbackRows.length > 0 && (
           <label className="settings-checkbox">
             <span>
-              Round robin fallback
-              <small className="muted"> — rotate the starting provider each call instead of always starting with the primary</small>
+              Compress input
+              <small className="muted"> — strip redundant whitespace/duplicates to save tokens</small>
             </span>
-            <input name="roundRobinFallback" type="checkbox" defaultChecked={settings.ai?.fallbackStrategy === 'round-robin'} />
+            <input name="compressInput" type="checkbox" defaultChecked={settings.ai?.compressInput !== false} />
           </label>
-        )}
-        {fallbackRows.map((row, index) => (
-          <ProviderFields
-            key={row.id}
-            prefix={row.id}
-            value={row.value}
-            onRemove={() => removeFallback(row.id)}
-            collapsible
-            label={`Fallback ${index + 1}`}
-            className={[
-              draggingId === row.id && 'is-dragging',
-              dragOverId === row.id && 'is-drag-over',
-            ].filter(Boolean).join(' ')}
-            onDragStart={handleDragStart(row.id)}
-            onDragOver={handleDragOver(row.id)}
-            onDrop={handleDrop(row.id)}
-            onDragEnd={handleDragEnd}
-          />
-        ))}
-        <input type="hidden" name="fallbackIds" value={fallbackRows.map((row) => row.id).join(',')} />
-        <Button type="button" variant="secondary" onClick={addFallback}>+ Add fallback provider</Button>
+          <label>
+            Max input tokens
+            <input
+              name="maxInputTokens"
+              type="number"
+              min={0}
+              placeholder="2000"
+              defaultValue={settings.ai?.maxInputTokens ?? ''}
+            />
+          </label>
+
+        </section>
+
+        <section className="lib-panel settings-panel" aria-labelledby="settings-fallbacks">
+          <h3 id="settings-fallbacks">
+            Fallback providers
+            <small className="muted"> — tried in order if the primary (or an earlier fallback) fails</small>
+          </h3>
+          {fallbackRows.length > 0 && (
+            <label className="settings-checkbox">
+              <span>
+                Round robin fallback
+                <small className="muted"> — rotate the starting provider each call instead of always starting with the primary</small>
+              </span>
+              <input name="roundRobinFallback" type="checkbox" defaultChecked={settings.ai?.fallbackStrategy === 'round-robin'} />
+            </label>
+          )}
+          {fallbackRows.map((row, index) => (
+            <ProviderFields
+              key={row.id}
+              prefix={row.id}
+              value={row.value}
+              onRemove={() => removeFallback(row.id)}
+              collapsible
+              label={`Fallback ${index + 1}`}
+              className={[
+                draggingId === row.id && 'is-dragging',
+                dragOverId === row.id && 'is-drag-over',
+              ].filter(Boolean).join(' ')}
+              onDragStart={handleDragStart(row.id)}
+              onDragOver={handleDragOver(row.id)}
+              onDrop={handleDrop(row.id)}
+              onDragEnd={handleDragEnd}
+            />
+          ))}
+          <input type="hidden" name="fallbackIds" value={fallbackRows.map((row) => row.id).join(',')} />
+          <Button type="button" variant="secondary" onClick={addFallback}>+ Add fallback provider</Button>
+        </section>
 
         <div className="actions">
           <Button type="submit">Save Settings</Button>

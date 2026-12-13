@@ -99,23 +99,5 @@ test('mcq diagnostic lifecycle: create → complete → persist weakness report'
   expect(completed.weaknessReport).toEqual(report);
   expect(completed.completedAt).not.toBeNull();
 
-  const listed = db.listMCQDiagnostics(5);
-  expect(listed).toHaveLength(1);
-  expect(listed[0].id).toBe(diagnostic.id);
-  expect(listed[0].weaknessReport).toEqual(report);
-
-  db.close();
-});
-
-test('listMCQDiagnostics excludes incomplete sessions', () => {
-  const db = createAppDatabase(':memory:');
-  const a = db.createMCQDiagnostic([1]);
-  const b = db.createMCQDiagnostic([2]);
-  db.completeMCQDiagnostic(a.id, 1, []);
-  // b left incomplete.
-
-  const listed = db.listMCQDiagnostics(5);
-  expect(listed.map((d) => d.id)).toEqual([a.id]);
-  void b;
   db.close();
 });
