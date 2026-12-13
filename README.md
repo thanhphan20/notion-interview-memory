@@ -141,9 +141,8 @@ src/
 │   ├── layout.tsx        Root layout
 │   └── page.tsx          Thin SPA shell — component map + view routing
 ├── components/
-│   ├── ui/               Primitives: Button, Card, Toast, MetricCard, Icons
+│   ├── ui/               Primitives: Button, Card, Toast, Icons
 │   ├── Sidebar.tsx       Navigation sidebar (Dashboard/Practice/Diagnostic/Sprint/…)
-│   ├── TopBar.tsx        Stats bar
 │   ├── DashboardView.tsx    Home — Countdown + Heatmap grid + Lapses + Due Queue
 │   ├── Countdown.tsx     Mission-control countdown (days · sprint avg · % green)
 │   ├── HeatmapTile.tsx   Tag tile: retention %, trend arrow, status dot, cold-state

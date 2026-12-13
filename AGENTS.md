@@ -4,6 +4,8 @@ Follow [agent.md](./agent.md) for project-specific agent instructions.
 
 Use [spec.md](./spec.md) as the canonical product and architecture specification.
 
+Before any UI change, read [DESIGN.md](./DESIGN.md) and open its reference mockups in `docs/design/`.
+
 ## OpenWiki
 
 This repository has documentation located in the /openwiki directory.

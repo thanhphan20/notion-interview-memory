@@ -25,9 +25,8 @@ The canonical product specification is [spec.md](./spec.md). Follow it when addi
 | `src/app/page.tsx` | SPA container — thin wiring layer, component map for view routing. |
 | `src/app/api/` | Next.js API route handlers (state, settings, notion, notes, drafts, cards, dashboard, interview-date, sprints, mcq-diagnostics). |
 | `src/app/globals.css` | Design tokens, typography, layout, component styles. |
-| `src/components/ui/` | Reusable primitives: Button, Card, Toast, MetricCard, Icons. |
-| `src/components/Sidebar.tsx` | Navigation sidebar: Dashboard, Practice, Diagnostic, Sprint, Drafts, Notes, History, Settings. |
-| `src/components/TopBar.tsx` | Stats bar (Due, Drafts, Reviews) + Refresh. |
+| `src/components/ui/` | Reusable primitives: Button, Card, Toast, Icons. |
+| `src/components/Sidebar.tsx` | Grouped navigation (Today, Train, Library), theme switch, History, Settings; icon rail when the user collapses it. |
 | `src/components/DashboardView.tsx` | Home dashboard — Countdown + Heatmap grid + Lapses + Due Queue. |
 | `src/components/Countdown.tsx` | Countdown widget (days-to-interview + sprint avg + % green). |
 | `src/components/HeatmapTile.tsx` | Individual heatmap tile (retention %, trend arrow, status dot, cold state). |
@@ -38,7 +37,6 @@ The canonical product specification is [spec.md](./spec.md). Follow it when addi
 | `src/components/DraftsView.tsx` | Draft approval queue with Approve/Reject + "Generate More MCQs" button. |
 | `src/components/NotesView.tsx` | Synced notes with Generate Drafts / Open Notion. |
 | `src/components/HistoryView.tsx` | Merged timeline of open-recall reviews and MCQ reviews with type badges + tag filter. |
-| `src/components/MultipleChoiceView.tsx` | Legacy freeform MCQ view — no longer entered from the app (Diagnostic replaces it). Kept for shared MCQ nav primitives. |
 | `src/components/SettingsView.tsx` | Settings form for Notion and AI configuration. |
 | `src/lib/database.ts` | SQLite schema, persistence methods, mapping. Interview Date CRUD (`getInterviewDate` / `setInterviewDate` / `clearInterviewDate`) uses the settings key/value table. `recordReview` applies `applyInterviewDateClamp` after `gradeReview`. |
 | `src/lib/migrate.ts` | Migration runner — applies numbered SQL migrations from `src/migrations/`. |
