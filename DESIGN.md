@@ -1,7 +1,7 @@
 # DESIGN.md — Interview Memory UI
 
 Status: **approved by Carter on 2026-12-13.** Follow this file for every UI change.
-It replaces the visual rules in `docs/design-guide.md` (old theme). For behaviour, data and scheduling, `spec.md` stays canonical, and the workflow in `AGENTS.md` still applies.
+For behaviour, data and scheduling, `spec.md` stays canonical, and the workflow in `AGENTS.md` still applies.
 
 The HTML reference mockups are not part of the repository; this file is written to stand on its own.
 

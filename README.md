@@ -123,5 +123,4 @@ Built with Next.js 16 (App Router), React 19, TypeScript and `bun:sqlite`.
 ## More documentation
 
 - [spec.md](spec.md): product specification
-- [openwiki/quickstart.md](openwiki/quickstart.md): architecture, data model, API and testing
 - [AGENTS.md](AGENTS.md): instructions for AI agents and maintainers

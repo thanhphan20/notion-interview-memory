@@ -59,7 +59,6 @@ The canonical product specification is [spec.md](./spec.md). Follow it when addi
 | `src/migrations/` | Numbered SQL migration files: 001-initial, 002-mcq-questions, 003-mcq-reviews, 004-sprints-and-diagnostics, 005-revision-checklist. |
 | `test/` | Automated tests (route tests use `mkdtempSync` + `DATA_DIR` for isolation). |
 | `data/` | Ignored local SQLite runtime data. |
-| `openspec/changes/` | OpenSpec change proposals — canonical source for design decisions (proposal, design, specs, tasks). |
 
 ## MCQ Rules
 
@@ -156,14 +155,3 @@ Before reporting completion:
 - Any changed setup or usage behavior is reflected in [README.md](./README.md).
 - Secrets and local data are not included in file changes.
 - The app still starts with `bun run dev` if runtime behavior changed.
-
-## OpenWiki
-
-This repository has documentation located in the /openwiki directory.
-
-Start here:
-- [OpenWiki quickstart](openwiki/quickstart.md)
-
-OpenWiki includes repository overview, architecture notes, workflows, domain concepts, operations, integrations, testing guidance, and source maps.
-
-When working in this repository, read the OpenWiki quickstart first, then follow its links to the relevant architecture, workflow, domain, operation, and testing notes.

@@ -8,5 +8,9 @@ opencode.jsonc
 .codegraph/
 tsconfig.tsbuildinfo
 opencode-test-*/
+# Agent tool output
+.serena/
+.superpowers/
+.playwright-mcp/
 # Local design mockups
 docs/design/
