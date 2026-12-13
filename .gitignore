@@ -8,3 +8,5 @@ opencode.jsonc
 .codegraph/
 tsconfig.tsbuildinfo
 opencode-test-*/
+# Local design mockups
+docs/design/
