@@ -1,259 +1,127 @@
 # Notion Interview Memory
 
-A private local web app that turns a Notion knowledge database into interview-style
-spaced review practice.
+A local-first, single-user web app for interview practice. It turns pages from a Notion database
+into open-recall cards and multiple-choice questions, schedules reviews with spaced repetition,
+and keeps all learning state in a SQLite file on your machine.
 
-<img src="public/home.png" alt="Notion Interview Memory home page" width="100%" style="border-radius: 8px; margin: 1rem 0; border: 1px solid #ccc;">
+![Dashboard with sample data](public/home.png)
 
-## What It Does
+## Features
 
-- Syncs selected pages from one Notion database into local notes.
-- Converts synced notes into open-recall card drafts and multiple-choice questions (MCQs) via AI.
-- Open-recall drafts require approval before entering review; MCQs are auto-approved and used as a diagnostic breadth scanner.
-- **Dashboard home:** Interview-date countdown, tag-level retention Heatmap, recent Lapses tile, and Due Queue in one view.
-- **Interview Date + FSRS clamp:** Set a single target date; scheduler caps `scheduledDays` to `daysUntil − 1` so every card gets one more review before the interview.
-- **MCQ Diagnostic:** 15-question weakness scanner weighted toward stale/cold tags; ends with a Weakness Report + one-click "Drill these tags" open-recall handoff.
-- **Sprint:** Fixed 20-item pressure test (~50/50 MCQ + open-recall, 70% weighted to red/yellow tags) with full FSRS updates and score history.
-- Supports optional AI answer critique while keeping the final grade user-controlled.
-- Merges open-recall and MCQ reviews into a unified history timeline with type badges.
-- Supports tag filtering across practice, drafts, and history views.
-- Stores all learning state locally in SQLite under `data/app.sqlite`.
+- **Notion sync** (read-only): import pages from one database, optionally filtered by topic.
+- **AI generation**: open-recall card drafts and MCQs from each note. Drafts need your approval;
+  MCQs are available immediately. An offline provider works without any API key.
+- **Dashboard**: due cards, topics ranked weakest first, days to the interview, sprint average,
+  and recent lapses.
+- **Practice**: write an answer, reveal the expected answer and rubric, optionally ask for an AI
+  critique, then grade yourself (Again, Hard, Good, Easy). Only your grade drives the schedule.
+- **MCQ Practice**: drill one topic at your own pace.
+- **Diagnostic**: 15 MCQs weighted toward cold or stale topics (or all of one topic, up to 15),
+  ending in a weakness report.
+- **Sprint**: a timed benchmark of 10 open-recall cards and 10 MCQs, weighted toward weak and
+  shaky topics. Needs at least 10 of each.
+- **Interview date**: set one and review intervals are capped so they land before it.
+- **Library**: Notes, Drafts, study Roadmaps, a revision Checklist with key takeaways, and a
+  merged review History.
+- **UI**: light and dark themes (follows the OS until you choose), a collapsible sidebar, and a
+  floating ring showing cards reviewed today. Designed for desktop.
 
-## Cramming Quickstart
+## Setup
 
-Optimized for a job seeker with a 3–6 week interview runway:
-
-1. **Set your Interview Date** — the dashboard countdown becomes your north star; every FSRS schedule clamps to it.
-2. **Run an MCQ Diagnostic** — 15 questions, ~8 min. The Weakness Report tells you which 1–3 tags to drill.
-3. **Drill the weak tags** — one-click handoff from Weakness Report or Heatmap tile → open-recall practice filtered to that tag.
-4. **Weekly Sprint** — 20 items, same shape every time so you can benchmark yourself week-over-week. Score feeds the Countdown running average.
-5. **Night-before ritual** — the Lapses tile shows every card you rated `again` or `hard` in the last 7 days; one click drills them.
-
-## Architecture
-
-```mermaid
-flowchart LR
-    UI["Browser UI\n(React views)"]
-    API["API Routes\nsrc/app/api/*"]
-    Notion[("Notion API")]
-    AI[("AI Provider")]
-    DB[("SQLite\ndata/app.sqlite")]
-
-    UI --> API
-    API -->|sync pages| Notion
-    API -->|draft/critique| AI
-    API -->|read/write| DB
-```
-
-The UI calls the API routes for everything. The routes sync content from Notion,
-call the configured AI provider to draft cards/MCQs and critique answers, run the
-spaced-repetition scheduling logic, and persist it all to a local SQLite file.
-
-## Tech Stack
-
-| Layer | Technology |
-|-------|-----------|
-| Runtime | Bun `>=1.1.0` |
-| Framework | Next.js 14 (App Router) + React 18 |
-| Language | TypeScript (ESM) |
-| Database | `bun:sqlite` |
-| Test Runner | `bun test` |
-| Design System | Orange/Geist High-Contrast Modern (via Google Stitch MCP) |
-
-## Quick Start
+Requires [Bun](https://bun.sh).
 
 ```sh
-# Ensure Bun is installed (https://bun.sh) or use the local binary:
-# /Users/golden-owl/.bun/bin/bun
-
 bun install
-bun test
 bun run dev
 ```
 
-Open `http://localhost:3000`.
+Open <http://localhost:3000>.
 
-## Offline Mode
-
-No Notion setup or API keys needed to try the flow: leave the AI provider set to
-`offline` in Settings and the deterministic local provider generates cards, MCQs,
-and critiques.
-
-## Study Roadmaps
-
-`docs/roadmaps.md` holds the study roadmaps for the interview runway. Register
-them as notes (they are local, not Notion pages):
+To try it without Notion or AI credentials, seed the bundled roadmaps as notes, then generate
+drafts from the **Roadmaps** screen with the default `offline` provider:
 
 ```sh
-bun scripts/seed-roadmaps.ts            # or: bun scripts/seed-roadmaps.ts <path-to-markdown>
-```
-
-Each `# R<n> — ...` section becomes one note tagged `Roadmap` + the section key.
-Once seeded, they behave like any other note: Generate Drafts, approve into cards,
-and MCQ generation picks them up for the diagnostic. The command is idempotent —
-re-running updates the notes in place instead of duplicating them. Notion sync only
-upserts the pages it fetches, so it never removes them.
-
-To remove them again:
-
-```sql
-DELETE FROM notes WHERE notion_page_id LIKE 'local:roadmap-%';
-```
-
-## Revision Checklist
-
-Use the separate **Checklist** view to work through the four parts of your interview syllabus. Each topic has its own completion checkbox and key takeaway. Your checklist progress and takeaways stay in local SQLite; source status marks remain separate from your progress.
-
-Import the source file from the sibling `career-ops` repository:
-
-```sh
-bun scripts/import-checklist.ts
-```
-
-The default path is `../career-ops/interview-prep/revision-checklist.md`, relative to the app folder. Pass a different file as an argument or set `CHECKLIST_FILE`:
-
-```sh
-bun scripts/import-checklist.ts /path/to/revision-checklist.md
-CHECKLIST_FILE=/path/to/revision-checklist.md bun scripts/import-checklist.ts
-```
-
-In PowerShell, set the environment variable before running the command:
-
-```powershell
-$env:CHECKLIST_FILE = 'C:\path\to\revision-checklist.md'
-bun scripts/import-checklist.ts
-```
-
-The importer stores a local snapshot in `data/app.sqlite`. Re-importing the same items preserves their checked state and takeaways. Removed items are archived, not deleted. The source markdown stays in `career-ops` and is not copied into this repository.
-
-## Project Structure
-
-```
-src/
-├── app/
-│   ├── api/              Next.js API route handlers
-│   │   ├── checklist/    GET active items and PATCH completion/takeaway
-│   │   ├── dashboard/    GET dashboard payload (countdown + heatmap + lapses + due queue)
-│   │   ├── interview-date/  GET/POST Interview Date
-│   │   ├── sprints/      POST start / :id/complete
-│   │   └── mcq-diagnostics/  POST start / :id/complete
-│   ├── globals.css       Global styles (Orange/Geist tokens, typography)
-│   ├── layout.tsx        Root layout
-│   └── page.tsx          Thin SPA shell — component map + view routing
-├── components/
-│   ├── ui/               Primitives: Button, Card, Toast, Icons
-│   ├── Sidebar.tsx       Navigation sidebar (Dashboard/Practice/Diagnostic/Sprint/…)
-│   ├── DashboardView.tsx    Home — Countdown + Heatmap grid + Lapses + Due Queue
-│   ├── Countdown.tsx     Mission-control countdown (days · sprint avg · % green)
-│   ├── HeatmapTile.tsx   Tag tile: retention %, trend arrow, status dot, cold-state
-│   ├── LapsesTile.tsx    Recent lapses + one-click drill
-│   ├── OpenRecallView.tsx    Open-recall answer → critique → self-grade
-│   ├── MCQPracticeView.tsx   MCQ Diagnostic session + Weakness Report + drill handoff
-│   ├── SprintView.tsx    Fixed 20-item timed sprint + score summary
-│   ├── DraftsView.tsx    Draft approval queue + Generate MCQs
-│   ├── NotesView.tsx     Synced note list
-│   ├── RoadmapsView.tsx  Compact R1–R10 roadmap disclosures
-│   ├── ChecklistView.tsx Searchable four-part revision checklist
-│   ├── HistoryView.tsx   Merged timeline (open-recall + MCQ reviews)
-│   └── SettingsView.tsx  Notion & AI config form
-├── hooks/
-│   └── useAppState.ts    All state + event handlers extracted from page.tsx
-├── lib/
-│   ├── ai.ts             AI provider interface & output parsing
-│   ├── api-client.ts     Typed fetch wrappers for the API routes
-│   ├── countdown.ts      Pure countdown-payload assembly (days, sprint avg, green %)
-│   ├── checklist.ts      Revision-checklist markdown parser and stable item keys
-│   ├── database.ts       SQLite CRUD (includes clamp integration in recordReview)
-│   ├── heatmap.ts        Pure computeHeatmap — retention rate, trend, cold tags
-│   ├── lapses.ts         Pure computeLapses — recent again/hard reviews
-│   ├── mcq-diagnostic.ts Pure pickDiagnosticMCQs + computeWeaknessReport
-│   ├── migrate.ts        SQL migration runner
-│   ├── notion.ts         Notion API sync & block extraction
-│   ├── scheduler.ts      FSRS-style spaced repetition + applyInterviewDateClamp
-│   ├── sprint.ts         Pure pickSprintItems + computeSprintScore
-│   └── with-db.ts        Route wrapper: open/close SQLite, errors → 400
-└── migrations/
-    ├── 001-initial.ts     Core schema (notes, drafts, cards, schedules, reviews)
-    ├── 002-mcq-questions.ts  mcq_questions table
-    ├── 003-mcq-reviews.ts    mcq_reviews table
-    ├── 004-sprints-and-diagnostics.ts  sprints + mcq_diagnostics session tables
-    └── 005-revision-checklist.ts        local checklist and takeaway storage
+bun scripts/seed-roadmaps.ts
 ```
 
 ## Configuration
 
-Configure the app in the **Settings** screen (recommended) or via environment
-variables (see `.env.example`).
+Use the **Settings** screen. Saved settings take priority over environment variables.
 
-### Notion Setup
+**Notion**
 
-1. Create a Notion integration and copy its internal integration token.
-2. Share your knowledge database with that integration.
-3. Enter the database ID, title property, topic property, and topic filters.
+1. Create a Notion integration and copy its token.
+2. Share your database with the integration.
+3. Enter the token and database ID. Set the title property (default `Name`), the topic property
+   (default `Technology`) and optional topic filters. Filtering expects a multi-select property.
 
-### AI Setup
+**AI**
 
-- `offline` — works without network or keys. Useful for testing the full flow.
-- `openai-compatible` — calls a `/chat/completions` endpoint. Requires API key,
-  base URL, and model name.
+Providers: `offline`, `groq`, `openrouter`, `gemini`, `openai`, `openai-compatible` (any
+`/chat/completions` endpoint). Network providers need an API key. Settings can also fetch the
+model list, test the connection, add fallback providers (failover or round robin) and compress
+input. Note content is sent to the network provider you choose.
 
-## Review Flow
+**Environment variables**
 
-### Open-Recall (Cards)
+| Variable | Purpose |
+| --- | --- |
+| `DATA_DIR` | SQLite directory. Default `./data` |
+| `NOTION_TOKEN`, `NOTION_DATABASE_ID` | Notion credentials |
+| `NOTION_TOPIC_PROPERTY`, `NOTION_TOPIC_FILTERS` | Topic property and comma-separated filters |
+| `AI_PROVIDER`, `AI_API_KEY`, `AI_BASE_URL`, `AI_MODEL` | AI provider |
+| `CHECKLIST_FILE` | Source file for the checklist import |
 
-1. Sync selected Notion topics.
-2. Generate drafts from a synced note.
-3. Approve useful drafts.
-4. Practice due cards.
-5. Optionally request AI critique.
-6. Self-grade with `Again`, `Hard`, `Good`, or `Easy`.
+See [.env.example](.env.example). Copy only the lines you need: its values are placeholders.
 
-The self-grade is the only input used for scheduling.
+Secrets saved in Settings are stored unencrypted in `data/app.sqlite`, and the app has no
+authentication. Keep it on your own machine and do not commit `data/`.
 
-### Multiple Choice (MCQs)
+## Using it
 
-1. MCQs are auto-generated alongside drafts and auto-approved — no approval step.
-2. Practice MCQs from the sidebar; options shuffle on load.
-3. Select an answer — correctness is recorded immediately in review history.
-4. Navigate between questions using numbered circles; answered state persists per session.
+1. **Notes**: Sync Notion, tick notes and generate (or generate from all).
+2. **Drafts**: approve the cards worth keeping.
+3. **Practice**: review due cards.
+4. **Diagnostic** and **Sprint**: find weak topics and measure progress.
 
-### Revision Checklist
+Generating again for a note replaces that note's MCQs and adds new drafts without de-duplicating.
+"Generate More MCQs" on the Drafts screen adds to the existing ones.
 
-1. Run `bun scripts/import-checklist.ts` to import the sibling career-ops checklist.
-2. Open **Checklist**, choose a Part, then expand a category.
-3. Check a topic when you finish it. Add a key takeaway and save it.
-4. Search across all Parts when you need to find a specific topic.
+### Study roadmaps
 
-The checklist is separate from Notion notes. The existing **Roadmaps** view still contains R1–R10.
+```sh
+bun scripts/seed-roadmaps.ts [path-to-markdown]   # default: docs/roadmaps.md
+```
 
-### History
+Each `# R<n> — Title` section becomes a local note tagged `Roadmap`. Re-running updates the notes
+in place; Notion sync never removes them.
 
-Both review types appear in a merged timeline on the History screen, with type badges
-(`Open Recall` / `Multiple Choice`) and filterable by type and tag.
+### Revision checklist
 
-## Design System
+```sh
+bun scripts/import-checklist.ts [path-to-markdown]
+```
 
-The UI uses the **Orange/Geist High-Contrast Modern** design system generated via
-Google Stitch MCP.
+The file can also be set with `CHECKLIST_FILE`; the fallback path is defined in
+[scripts/import-checklist.ts](scripts/import-checklist.ts). Re-importing keeps completion and
+takeaways for unchanged items and archives removed ones.
 
-| Token | Value |
-|-------|-------|
-| Background | `#131313` |
-| Panels | `#201f1f` |
-| Primary accent | `#ff9800` |
-| Body font | Geist |
-| Label font | JetBrains Mono |
-| Border radius | 4px |
-| Spacing grid | 8px base |
+## Project layout
 
-Stitch project: `projects/6935587743182712761`
+```
+src/app/          Page shell, styles, API routes (api/)
+src/components/   Views; ui/ holds Button, Icons, TagFilter, Toast
+src/hooks/        useAppState: client state and handlers
+src/lib/          Database, scheduler, AI, Notion and dashboard logic
+src/migrations/   Numbered SQLite migrations
+scripts/          Roadmap seeding and checklist import
+test/             bun test suite
+```
 
-## Scripts
+Built with Next.js 16 (App Router), React 19, TypeScript and `bun:sqlite`.
 
-| Command | Description |
-|---------|-------------|
-| `bun run dev` | Start development server |
-| `bun run build` | Production build |
-| `bun run start` | Production server |
-| `bun run lint` | Run ESLint |
-| `bun test` | Run test suite |
+## More documentation
+
+- [spec.md](spec.md): product specification
+- [openwiki/quickstart.md](openwiki/quickstart.md): architecture, data model, API and testing
+- [AGENTS.md](AGENTS.md): instructions for AI agents and maintainers

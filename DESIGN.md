@@ -1,11 +1,9 @@
 # DESIGN.md — Interview Memory UI
 
 Status: **approved by Carter on 2026-12-13.** Follow this file for every UI change.
-It replaces the visual rules in `docs/design-guide.md` (old theme). For behaviour, data and scheduling, `spec.md` stays canonical, and the workflow in `agent.md` still applies.
+It replaces the visual rules in `docs/design-guide.md` (old theme). For behaviour, data and scheduling, `spec.md` stays canonical, and the workflow in `AGENTS.md` still applies.
 
-**Visual reference:** open [docs/design/dashboard.html](docs/design/dashboard.html), [practice.html](docs/design/practice.html), [roadmaps.html](docs/design/roadmaps.html), [checklist.html](docs/design/checklist.html) and [notes.html](docs/design/notes.html) in a browser. Each has a dark/light switch (or add `?theme=light`); Practice shows the answer and AI critique on click. They are static mockups with sample data: take the look and layout from them, not their inline-style markup or script. Where they and this file disagree, this file wins.
-
-Canvas source of the mockups: https://claude.ai/artifact/6rUJJB8evJicEfbXCMV5cH , pages "Bố cục 3 + 5", "Roadmaps + Checklist" and "5 phương án Notes + Drafts" (row 5 only, Notes only). The canvas is private to Carter, so this file is written to stand on its own.
+The HTML reference mockups are not part of the repository; this file is written to stand on its own.
 
 ## 1. Principles
 
@@ -149,7 +147,7 @@ Active item: `--raise` background, `--line` border, weight 600, `aria-current="p
 
 **Top stats bar is removed.** Drafts count moves to the sidebar badge and Refresh to the Dashboard header. The "Reviews" count has no place in the approved design (History is the natural home if wanted).
 
-**Theme:** one app-wide switch. Proposed default, not yet confirmed: remember the choice; on first run follow the OS setting.
+**Theme:** one app-wide switch. Implemented default: remember the choice; on first run follow the OS setting.
 
 ## 5. Dashboard
 
@@ -216,7 +214,7 @@ Full sidebar. Header: "Notion notes" / "N notes, N without questions." No New / 
 - **"Has questions (N)":** same rows, collapsed by default; each shows its MCQ count as "N questions" in mono.
 - **Preview:** clicking a title opens a 520px drawer on the right: "No questions" or "N questions", tags, title, content, "Open Notion", "Generate drafts", "Close". Escape closes it and focus returns to the title. The list does not move.
 - Roadmap notes stay excluded from the list. Keep today's empty and no-match messages.
-- **Behaviour** (no new API or database change; TDD per `agent.md`):
+- **Behaviour** (no new API or database change; TDD per `AGENTS.md`):
   - The two groups come from `mcqs[].noteId` in the state the app already loads.
   - "Generate from All" keeps today's handler and behaviour.
   - "Generate for N notes" calls the existing per-note generate for each ticked note, one at a time, then reloads and opens Drafts as today. A failure on one note keeps the others and is reported.
@@ -234,13 +232,13 @@ Not yet designed or approved. Build them from the tokens and components above, a
 
 ## 8. Implementation notes
 
-- Tokens and component styles live in `src/app/globals.css`; replace the old orange variables rather than adding a parallel set. Update the favicon colour in `src/app/layout.tsx`.
-- Main files: `page.tsx` (TopBar, Practice heading), `Sidebar.tsx` (groups, order, rail, theme switch), `DashboardView.tsx`, `RoadmapsView.tsx`, `ChecklistView.tsx`, `NotesView.tsx`, `Countdown.tsx`, `HeatmapTile.tsx` (grid becomes table), `LapsesTile.tsx`, `OpenRecallView.tsx`, `ui/Button.tsx` (rating variants).
+- Tokens and shared styles live in `src/app/globals.css`, screen styles in the other `src/app/*.css` files; do not add a parallel token set. Update the favicon colour in `src/app/layout.tsx`.
+- Main files: `page.tsx` (Practice heading), `Sidebar.tsx` (groups, order, rail, theme switch), `DashboardView.tsx`, `RoadmapsView.tsx`, `ChecklistView.tsx`, `NotesView.tsx`, `Countdown.tsx`, `HeatmapTile.tsx` (grid becomes table), `LapsesTile.tsx`, `OpenRecallView.tsx`, `ui/Button.tsx` (rating variants).
 - Status mapping from `lib/heatmap.ts`: `red` = Weak, `yellow` = Shaky, `green` = Strong, cold tags = the collapsed line. Thresholds already match. Sort measured tags by `retentionRate` ascending. Cold tags include both "New" and "In progress" (some reviews, not enough to measure).
-- Behaviour changes this design needs (use TDD, per `agent.md`):
-  - Rating buttons show only after "Show answer" (today they are always visible).
+- Behaviour changes this design introduced (now implemented):
+  - Rating buttons show only after "Show answer".
   - "Card X of N" and the coloured session bar need the ratings given in the current session kept in client state.
-  - The dashboard shows 3 due questions (today 5).
+  - The dashboard shows 3 due questions.
 - Keep the existing rule that a written answer is required before grading.
 
 ## 9. Check before calling it done
