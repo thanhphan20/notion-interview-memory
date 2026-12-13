@@ -1,0 +1,71 @@
+/* Library screens (DESIGN.md section 7): Notes, Drafts, Roadmaps, Checklist, History, Settings */
+.lib-filters { margin-bottom: 16px; }
+.lib-filters:empty { display: none; }
+
+.lib-panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+}
+.lib-panel + .lib-panel { margin-top: 16px; }
+
+.lib-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+.lib-table th,
+.lib-table td {
+  padding: 14px 16px;
+  text-align: left;
+  vertical-align: top;
+}
+.lib-table tbody th,
+.lib-table tbody td { overflow-wrap: anywhere; }
+.lib-table .tag { white-space: nowrap; }
+.lib-table thead th {
+  padding-block: 8px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.4px;
+}
+.lib-table tbody tr { border-top: 1px solid var(--line); }
+.lib-table tbody th { font-weight: 500; }
+.draft {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+}
+.draft-actions {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.history-question { font-weight: 600; }
+.lib-table td.history-date {
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.settings-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+}
+.settings-panel + .settings-panel { margin-top: 0; }
+.settings-panel > h3 {
+  font-size: 16px;
+  font-weight: 500;
+}
+.settings-panel > h3 small { font-weight: 400; }
+/* The primary provider sits directly in its panel; only fallback rows need their own box. */
+.settings-panel > .provider-fieldset:not(:has(.provider-fieldset-header)) {
+  padding: 0;
+  border: 0;
+}
+

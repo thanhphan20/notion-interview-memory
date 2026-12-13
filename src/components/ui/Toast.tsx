@@ -7,7 +7,7 @@ interface ToastProps {
 
 export default function Toast({ message, isError }: ToastProps) {
   return (
-    <section className={`toast${isError ? ' error' : ''}`}>
+    <section role={isError ? 'alert' : 'status'} className={`toast${isError ? ' error' : ''}`}>
       {message}
     </section>
   );

@@ -3,7 +3,8 @@
 import React from 'react';
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: 'primary' | 'secondary' | 'danger';
+  /** primary = blue main action, secondary = outlined, ghost = quiet; again/hard/good/easy = solid self-rating. */
+  variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'again' | 'hard' | 'good' | 'easy';
   href?: string;
 }
 
